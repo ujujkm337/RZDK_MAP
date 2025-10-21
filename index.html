@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Навигатор РЖДК Уссурийск</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f0f0f0;
+            height: 100vh;
+            display: flex;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            overflow-y: auto;
+            height: 100vh;
+            transition: transform 0.3s ease;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            border: none;
+            padding: 12px 15px;
+            border-radius: 5px;
+            z-index: 1000;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .mobile-nav {
+            display: none;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #2c3e50;
+            padding: 15px;
+            z-index: 1000;
+        }
+
+        .mobile-nav-btn {
+            flex: 1;
+            padding: 12px;
+            background: #34495e;
+            border: none;
+            color: white;
+            margin: 0 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .floor-controls {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            flex-wrap: wrap;
+        }
+
+        .floor-btn {
+            padding: 10px;
+            background: #34495e;
+            border: none;
+            color: white;
+            border-radius: 3px;
+            cursor: pointer;
+            flex: 1;
+            min-width: 60px;
+        }
+
+        .floor-btn.active {
+            background: #3498db;
+        }
+
+        .admin-link {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: #e74c3c;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .admin-link:hover {
+            background: #c0392b;
+        }
+
+        .sidebar h1 {
+            font-size: 1.5em;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #ecf0f1;
+        }
+
+        .building-btn {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #34495e;
+            border: none;
+            color: white;
+            text-align: left;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .building-btn:hover {
+            background: #1abc9c;
+        }
+
+        .building-btn.active {
+            background: #e74c3c;
+        }
+
+        .building-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .building-info.active {
+            display: block;
+        }
+
+        .building-info h3 {
+            color: #1abc9c;
+            margin-bottom: 10px;
+        }
+
+        .building-info p {
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .map-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                position: absolute;
+                top: 0;
+                left: 0;
+                height: 100%;
+                width: 280px;
+                transform: translateX(-100%);
+                z-index: 999;
+                box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .mobile-nav {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .map-container {
+                height: 100vh;
+            }
+
+            .mobile-nav-btn {
+                padding: 15px;
+                font-size: 18px;
+            }
+
+            .floor-controls {
+                flex-direction: column;
+            }
+
+            .admin-link {
+                padding: 15px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+
+    <div class="sidebar" id="sidebar">
+        <h1>Колледж РЖДК Уссурийск</h1>
+        
+        <a href="admin.html" class="admin-link">⚙️ АДМИН-ПАНЕЛЬ</a>
+        
+        <div class="floor-controls">
+            <button class="floor-btn active" onclick="changeFloor(1)">1 этаж</button>
+            <button class="floor-btn" onclick="changeFloor(2)">2 этаж</button>
+            <button class="floor-btn" onclick="changeFloor(3)">3 этаж</button>
+            <button class="floor-btn" onclick="changeFloor(4)">4 этаж</button>
+            <button class="floor-btn" onclick="changeFloor(5)">5 этаж</button>
+        </div>
+
+        <div id="buildings-buttons"></div>
+        <div id="buildings-info"></div>
+    </div>
+
+    <div class="map-container">
+        <div id="map"></div>
+        <div class="mobile-nav">
+            <button class="mobile-nav-btn" onclick="showPrevBuilding()">‹</button>
+            <button class="mobile-nav-btn" id="currentBuildingBtn" style="flex: 2;">Колледж РЖДК</button>
+            <button class="mobile-nav-btn" onclick="showNextBuilding()">›</button>
+        </div>
+    </div>
+
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=be0c8369-7476-47a3-a315-59ab429fadcb&lang=ru_RU" type="text/javascript"></script>
+    <script>
+        let map;
+        let buildings = {};
+        let classrooms = { floors: {} };
+        let drawings = { polylines: { floors: {} }, polygons: { floors: {} } };
+        let currentBuildingIndex = 0;
+        let buildingIds = [];
+        let currentFloor = 1;
+
+        function loadSavedData() {
+            const saved = localStorage.getItem('rzdk_map_data');
+            if (saved) {
+                return JSON.parse(saved);
+            }
+            
+            return {
+                mainBuilding: 'educational',
+                buildings: {
+                    'master': {
+                        name: 'Учебно-производственные мастерские',
+                        address: 'ул. Тургенева 15',
+                        phone: '8 (4234) 38-10-86',
+                        coords: [43.8015, 131.9578]
+                    },
+                    'dormitory': {
+                        name: 'Колледж РЖДК',
+                        address: 'ул. Суханова 66', 
+                        phone: '8 (4234) 32-15-45',
+                        coords: [43.8030, 131.9550]
+                    },
+                    'educational': {
+                        name: 'Учебный корпус',
+                        address: 'ул. Горького 15',
+                        phone: '8 (4234) 32-07-31',
+                        coords: [43.790882, 131.944252]
+                    },
+                    'main': {
+                        name: 'Главный учебный корпус',
+                        address: 'ул. Чичерина 146',
+                        phone: '+7 (4234) 354738',
+                        coords: [43.7990, 131.9600]
+                    }
+                },
+                classrooms: { floors: {} },
+                drawings: {
+                    polylines: { floors: {} },
+                    polygons: { floors: {} }
+                }
+            };
+        }
+
+        ymaps.ready(initMap);
+
+        function initMap() {
+            const data = loadSavedData();
+            buildings = data.buildings || {};
+            classrooms = data.classrooms || {};
+            drawings = data.drawings || {};
+            buildingIds = Object.keys(buildings);
+
+            const mainBuildingId = data.mainBuilding || 'educational';
+            const mainBuilding = buildings[mainBuildingId] || (buildingIds.length > 0 ? buildings[buildingIds[0]] : null);
+            const initialCoords = mainBuilding ? mainBuilding.coords : [43.790882, 131.944252];
+
+            // Создаем карту с плоским видом
+            map = new ymaps.Map('map', {
+                center: initialCoords,
+                zoom: 17,
+                controls: ['zoomControl', 'fullscreenControl']
+            }, {
+                suppressMapOpenBlock: true
+            });
+
+            loadBuildings();
+            loadFloorData(currentFloor);
+            updateMobileNavigation();
+            updateFloorButtons();
+
+            // Обработчик мобильного меню
+            document.getElementById('mobileMenuBtn').addEventListener('click', function() {
+                document.getElementById('sidebar').classList.toggle('active');
+            });
+
+            // Закрываем меню при клике на карту
+            map.events.add('click', function() {
+                if (window.innerWidth <= 768) {
+                    document.getElementById('sidebar').classList.remove('active');
+                }
+            });
+        }
+
+        function changeFloor(floor) {
+            currentFloor = floor;
+            loadFloorData(floor);
+            updateFloorButtons();
+        }
+
+        function updateFloorButtons() {
+            document.querySelectorAll('.floor-btn').forEach((btn, index) => {
+                if (index + 1 === currentFloor) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        function loadFloorData(floor) {
+            // Очищаем карту от предыдущих рисунков и кабинетов
+            clearFloorData();
+            
+            // Загружаем маркеры этажа
+            if (classrooms.floors && classrooms.floors[floor]) {
+                classrooms.floors[floor].forEach(classroom => {
+                    const marker = new ymaps.Placemark(classroom.coords, {
+                        balloonContent: '<b>' + (classroom.name || 'Кабинет') + '</b>',
+                        name: classroom.name || 'Кабинет'
+                    }, {
+                        preset: 'islands#blueIcon'
+                    });
+                    map.geoObjects.add(marker);
+                });
+            }
+            
+            // Загружаем линии этажа
+            if (drawings.polylines.floors && drawings.polylines.floors[floor]) {
+                drawings.polylines.floors[floor].forEach(polylineData => {
+                    const polyline = new ymaps.Polyline(polylineData.coords, {}, {
+                        strokeColor: polylineData.color || '#3498db',
+                        strokeWidth: 3,
+                        strokeOpacity: 0.7
+                    });
+                    map.geoObjects.add(polyline);
+                });
+            }
+            
+            // Загружаем полигоны этажа
+            if (drawings.polygons.floors && drawings.polygons.floors[floor]) {
+                drawings.polygons.floors[floor].forEach(polygonData => {
+                    const polygon = new ymaps.Polygon(polygonData.coords, {}, {
+                        strokeColor: polygonData.color || '#2ecc71',
+                        fillColor: polygonData.color || '#2ecc71',
+                        fillOpacity: 0.3,
+                        strokeWidth: 2
+                    });
+                    map.geoObjects.add(polygon);
+                });
+            }
+        }
+
+        function clearFloorData() {
+            // Удаляем только рисунки и кабинеты, оставляя здания
+            const objectsToRemove = [];
+            map.geoObjects.each(function(obj) {
+                if (!obj.properties.get('isBuilding')) {
+                    objectsToRemove.push(obj);
+                }
+            });
+            
+            objectsToRemove.forEach(obj => {
+                map.geoObjects.remove(obj);
+            });
+        }
+
+        function loadBuildings() {
+            const buttonsContainer = document.getElementById('buildings-buttons');
+            const infoContainer = document.getElementById('buildings-info');
+            
+            buttonsContainer.innerHTML = '';
+            infoContainer.innerHTML = '';
+
+            for (const [id, building] of Object.entries(buildings)) {
+                // Создаем кнопку в сайдбаре
+                const button = document.createElement('button');
+                button.className = 'building-btn';
+                button.textContent = building.name;
+                button.onclick = () => showBuilding(id, building);
+                buttonsContainer.appendChild(button);
+
+                // Создаем блок информации
+                const info = document.createElement('div');
+                info.id = id + '-info';
+                info.className = 'building-info';
+                info.innerHTML = '<h3>' + building.name + '</h3>' +
+                               '<p><strong>Адрес:</strong> ' + building.address + '</p>' +
+                               '<p><strong>Телефон:</strong> ' + building.phone + '</p>';
+                infoContainer.appendChild(info);
+
+                // Добавляем метку здания на карту
+                const placemark = new ymaps.Placemark(building.coords, {
+                    balloonContent: '<b>' + building.name + '</b><br>' + building.address,
+                    name: building.name
+                }, {
+                    preset: 'islands#redIcon'
+                });
+                
+                placemark.properties.set('isBuilding', true);
+                
+                placemark.events.add('click', function() {
+                    showBuilding(id, building);
+                });
+                
+                map.geoObjects.add(placemark);
+            }
+
+            if (buildingIds.length > 0) {
+                const firstId = buildingIds[0];
+                showBuilding(firstId, buildings[firstId]);
+            }
+        }
+
+        function showBuilding(id, building) {
+            // Обновляем активные кнопки в сайдбаре
+            document.querySelectorAll('.building-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Находим кнопку и делаем её активной
+            const buttons = document.querySelectorAll('.building-btn');
+            for (let btn of buttons) {
+                if (btn.textContent === building.name) {
+                    btn.classList.add('active');
+                    break;
+                }
+            }
+
+            // Обновляем активную информацию
+            document.querySelectorAll('.building-info').forEach(info => {
+                info.classList.remove('active');
+            });
+            const infoElement = document.getElementById(id + '-info');
+            if (infoElement) {
+                infoElement.classList.add('active');
+            }
+
+            // Обновляем мобильную навигацию
+            currentBuildingIndex = buildingIds.indexOf(id);
+            updateMobileNavigation();
+
+            // Центрируем карту на здании с приближением
+            map.setCenter(building.coords, 18);
+        }
+
+        function showPrevBuilding() {
+            if (buildingIds.length === 0) return;
+            
+            currentBuildingIndex = (currentBuildingIndex - 1 + buildingIds.length) % buildingIds.length;
+            const id = buildingIds[currentBuildingIndex];
+            showBuilding(id, buildings[id]);
+        }
+
+        function showNextBuilding() {
+            if (buildingIds.length === 0) return;
+            
+            currentBuildingIndex = (currentBuildingIndex + 1) % buildingIds.length;
+            const id = buildingIds[currentBuildingIndex];
+            showBuilding(id, buildings[id]);
+        }
+
+        function updateMobileNavigation() {
+            if (buildingIds.length > 0) {
+                const currentId = buildingIds[currentBuildingIndex];
+                const currentBuilding = buildings[currentId];
+                document.getElementById('currentBuildingBtn').textContent = currentBuilding.name;
+            } else {
+                document.getElementById('currentBuildingBtn').textContent = 'Колледж РЖДК';
+            }
+        }
+
+        // Адаптация к изменению размера окна
+        window.addEventListener('resize', function() {
+            if (window.innerWidth > 768) {
+                document.getElementById('sidebar').classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
